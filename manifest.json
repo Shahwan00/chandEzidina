@@ -1,0 +1,28 @@
+{
+  "name": "Akademiya Ezidi1",
+  "short_name": "Akademiya Ezidi1",
+  "description": "إحصاءات المجتمع الإيزيدي حول العالم والمساهمة الطوعية في تسجيل بيانات الأسر.",
+  "id": "/chandEzidina/",
+  "start_url": "/chandEzidina/",
+  "scope": "/chandEzidina/",
+  "display": "standalone",
+  "background_color": "#0b111e",
+  "theme_color": "#0b111e",
+  "lang": "ezd",
+  "dir": "rtl",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
