@@ -13,7 +13,10 @@
         "panel": "new",
         "clear": true
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "runOptions": {
+        "runOn": "folderOpen"
+      }
     }
   ]
 }
