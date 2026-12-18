@@ -1,0 +1,5 @@
+.signing-backup/
+ezidi-signing/
+*.jks
+*.keystore
+RECOVERY-KEEP-PRIVATE.txt
