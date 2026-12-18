@@ -3,7 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title id="doc-title">الواجهة الإحصائية الإيزيدية</title>
+    <meta name="theme-color" content="#0b111e">
+    <meta name="application-name" content="Akademiya Ezidi1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="Akademiya Ezidi1">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" href="./icons/icon-192.svg" type="image/svg+xml">
+    <title id="doc-title">Akademiya Ezidi1</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&family=Noto+Serif+Yezidi:wght@400;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -867,6 +874,13 @@
 
         changeLanguage('ezd');
         checkRegistrationStatus();
+    </script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(error => console.warn('PWA setup:', error));
+        });
+      }
     </script>
 </body>
 </html>
