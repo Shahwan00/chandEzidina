@@ -50,10 +50,15 @@ chmod 600 "$BACKUP_ZIP"
 echo "Local backup created at: .signing-backup/Akademiya-Ezidi1-KEEP-PRIVATE.zip"
 echo "IMPORTANT: Download this ZIP to secure offline storage. Never commit or share it."
 
-if ! gh auth status --hostname github.com >/dev/null 2>&1; then
-  echo "GitHub CLI is not authenticated in this Codespace."
-  echo "Your signing key and local backup were kept safe; no secrets uploaded."
-  exit 1
+# Codespaces exports a restricted GITHUB_TOKEN. Explicitly ignore it for secrets
+# management, allowing the user's own GitHub CLI browser authentication instead.
+if ! env -u GH_TOKEN -u GITHUB_TOKEN gh auth status --hostname github.com >/dev/null 2>&1; then
+  echo "GitHub needs your approval to store the four signing secrets."
+  echo "Complete the GitHub CLI browser login using your own account."
+  if ! env -u GH_TOKEN -u GITHUB_TOKEN gh auth login --hostname github.com --web --scopes repo; then
+    echo "GitHub login was not completed; key and backup remain in the Codespace."
+    exit 1
+  fi
 fi
 
 TEMP_SECRETS="$(mktemp)"
@@ -66,7 +71,7 @@ chmod 600 "$TEMP_SECRETS"
   printf 'ANDROID_KEY_PASSWORD=%s\n' "$PASSWORD"
 } > "$TEMP_SECRETS"
 
-if gh secret set --repo "$REPO" --app actions --env-file "$TEMP_SECRETS"; then
+if env -u GH_TOKEN -u GITHUB_TOKEN gh secret set --repo "$REPO" --app actions --env-file "$TEMP_SECRETS"; then
   echo "SUCCESS: All four Android signing secrets are configured."
   echo "You can now run Build Android APK with release=true in GitHub Actions."
 else
