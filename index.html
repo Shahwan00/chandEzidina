@@ -323,7 +323,7 @@
                         <span class="nav-text" id="txt-nav-home">الرئيسية</span>
                     </a>
                 </li>
-                <li class="nav-item" id="navItemAdd">
+                <li class="nav-item" id="navItemAdd" style="display:none">
                     <a class="nav-link" onclick="showForm()">
                         <span>➕</span>
                         <span class="nav-text" id="txt-nav-add">إضافة بيانات</span>
@@ -353,20 +353,21 @@
         </div>
 
         <div id="homeSection">
-            <button id="addButton" class="action-btn" onclick="showForm()">
+            <p id="public-stats-status" role="status" style="border:1px solid var(--border-color);border-radius:10px;padding:12px;color:var(--text-muted);font-size:13px;margin-bottom:16px;">Loading protected statistics…</p>
+            <button id="addButton" class="action-btn" style="display:none" disabled onclick="showForm()">
                 ➕ <span id="txt-btn-add">إضافة بيانات شخص / عائلة</span>
             </button>
 
             <div class="total-banner">
                 <div style="color: var(--text-muted); font-size: 14px;" id="txt-total-pop">المجموع الكلي المسجل</div>
-                <div class="total-number" id="total">0</div>
+                <div class="total-number" id="total">—</div>
                 <div class="gender-stats">
                     <div class="gender-box">
-                        <span class="num" id="maleTotal">0</span>
+                        <span class="num" id="maleTotal">—</span>
                         <span id="txt-male">👨 ذكور</span>
                     </div>
                     <div class="gender-box">
-                        <span class="num" id="femaleTotal">0</span>
+                        <span class="num" id="femaleTotal">—</span>
                         <span id="txt-female">👩 إناث</span>
                     </div>
                 </div>
@@ -388,12 +389,12 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr><td id="td-child">👶 أطفال</td><td id="childMale">0</td><td id="childFemale">0</td><td id="childTotal">0</td></tr>
-                            <tr><td id="td-young">🧑 شباب / شابات</td><td id="youngMale">0</td><td id="youngFemale">0</td><td id="youngTotal">0</td></tr>
-                            <tr><td id="td-men">👨 رجال (متزوجين / عزاب)</td><td id="men">0</td><td>—</td><td id="menTotal">0</td></tr>
-                            <tr><td id="td-women">👩 نساء (متزوجات / عازبات)</td><td>—</td><td id="women">0</td><td id="womenTotal">0</td></tr>
-                            <tr><td id="td-old">👴 كبار السن</td><td id="oldMale">0</td><td id="oldFemale">0</td><td id="oldTotal">0</td></tr>
-                            <tr class="total-row"><td id="td-all-tot">المجموع الكلي</td><td id="tableMale">0</td><td id="tableFemale">0</td><td id="tableTotal">0</td></tr>
+                            <tr><td id="td-child">👶 أطفال</td><td id="childMale">—</td><td id="childFemale">—</td><td id="childTotal">—</td></tr>
+                            <tr><td id="td-young">🧑 شباب / شابات</td><td id="youngMale">—</td><td id="youngFemale">—</td><td id="youngTotal">—</td></tr>
+                            <tr><td id="td-men">👨 رجال (متزوجين / عزاب)</td><td id="men">—</td><td>—</td><td id="menTotal">—</td></tr>
+                            <tr><td id="td-women">👩 نساء (متزوجات / عازبات)</td><td>—</td><td id="women">—</td><td id="womenTotal">—</td></tr>
+                            <tr><td id="td-old">👴 كبار السن</td><td id="oldMale">—</td><td id="oldFemale">—</td><td id="oldTotal">—</td></tr>
+                            <tr class="total-row"><td id="td-all-tot">المجموع الكلي</td><td id="tableMale">—</td><td id="tableFemale">—</td><td id="tableTotal">—</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -412,10 +413,10 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr><td id="td-sheikh">شيخ</td><td id="sheikhMale">0</td><td id="sheikhFemale">0</td><td id="sheikhChildren">0</td><td id="sheikhTotal">0</td></tr>
-                            <tr><td id="td-pir">بير</td><td id="pirMale">0</td><td id="pirFemale">0</td><td id="pirChildren">0</td><td id="pirTotal">0</td></tr>
-                            <tr><td id="td-murid">مريد</td><td id="muridMale">0</td><td id="muridFemale">0</td><td id="muridChildren">0</td><td id="muridTotal">0</td></tr>
-                            <tr class="total-row"><td id="td-call-tot">المجموع الكلي</td><td id="classMale">0</td><td id="classFemale">0</td><td id="classChildren">0</td><td id="classTotal">0</td></tr>
+                            <tr><td id="td-sheikh">شيخ</td><td id="sheikhMale">—</td><td id="sheikhFemale">—</td><td id="sheikhChildren">—</td><td id="sheikhTotal">—</td></tr>
+                            <tr><td id="td-pir">بير</td><td id="pirMale">—</td><td id="pirFemale">—</td><td id="pirChildren">—</td><td id="pirTotal">—</td></tr>
+                            <tr><td id="td-murid">مريد</td><td id="muridMale">—</td><td id="muridFemale">—</td><td id="muridChildren">—</td><td id="muridTotal">—</td></tr>
+                            <tr class="total-row"><td id="td-call-tot">المجموع الكلي</td><td id="classMale">—</td><td id="classFemale">—</td><td id="classChildren">—</td><td id="classTotal">—</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -535,7 +536,11 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.database();
 
-        let currentGeoMap = {};
+        let currentGeoMap = [];
+        let publicState = 'loading';
+        const privacyMessages = {"ar":{"loading":"جارٍ تحميل الإحصاءات المحمية...","empty":"لم تُنشر الإحصاءات المحمية بعد. التسجيل متوقف مؤقتاً.","ready":"إحصاءات مجمّعة منشورة بواسطة الإدارة. تُخفى الفئات الصغيرة لحماية الخصوصية. التسجيل متوقف مؤقتاً.","error":"تعذّر تحميل الإحصاءات المحمية. حاول مرة أخرى لاحقاً.","nogeo":"لا توجد إحصاءات جغرافية قابلة للنشر حالياً.","hidden":"أخرى / محجوبة"},"en":{"loading":"Loading protected statistics…","empty":"Protected statistics have not been published yet. Registration is temporarily paused.","ready":"Administrator-published aggregate statistics. Small groups are withheld for privacy. Registration is temporarily paused.","error":"Protected statistics could not be loaded. Please try again later.","nogeo":"No geographic statistics are available for publication yet.","hidden":"Other / withheld"},"de":{"loading":"Geschützte Statistiken werden geladen…","empty":"Geschützte Statistiken wurden noch nicht veröffentlicht. Die Registrierung ist vorübergehend ausgesetzt.","ready":"Von der Verwaltung veröffentlichte Summen. Kleine Gruppen werden zum Datenschutz ausgeblendet. Die Registrierung ist vorübergehend ausgesetzt.","error":"Geschützte Statistiken konnten nicht geladen werden.","nogeo":"Derzeit keine veröffentlichbaren geografischen Statistiken.","hidden":"Sonstige / ausgeblendet"}};
+        function privacyText() { return privacyMessages[currentLang] || privacyMessages.en; }
+        function updatePublicStatus() { document.getElementById('public-stats-status').textContent = privacyText()[publicState]; }
 
         const translations = {
             ar: {
@@ -572,27 +577,32 @@
 
         function updateGeoTable() {
             const geoBody = document.getElementById('geoTableBody');
-            geoBody.innerHTML = '';
-
-            const geoKeys = Object.keys(currentGeoMap);
-            if (geoKeys.length === 0) {
-                const t = translations[currentLang] || translations['ar'];
-                geoBody.innerHTML = `<tr><td colspan="3" style="color: var(--text-muted);">${t.txtNoGeo}</td></tr>`;
-            } else {
-                geoKeys.forEach(key => {
-                    const row = document.createElement('tr');
-                    row.innerHTML = `
-                        <td>${currentGeoMap[key].country}</td>
-                        <td>${currentGeoMap[key].area}</td>
-                        <td style="font-weight:bold; color:var(--primary-gold);">${currentGeoMap[key].count}</td>
-                    `;
-                    geoBody.appendChild(row);
-                });
+            geoBody.replaceChildren();
+            if (!currentGeoMap.length) {
+                const row = geoBody.insertRow();
+                const cell = row.insertCell();
+                cell.colSpan = 3;
+                cell.style.color = 'var(--text-muted)';
+                cell.textContent = privacyText().nogeo;
+                return;
             }
+            const locale = ['ar','de','en'].includes(currentLang) ? currentLang : 'en';
+            const display = new Intl.DisplayNames([locale], {type:'region'});
+            currentGeoMap.forEach(group => {
+                if (!group || !Number.isSafeInteger(group.count) || group.count < 5 ||
+                    !(group.country === 'OTHER' || /^[A-Z]{2}$/.test(group.country))) return;
+                const row = geoBody.insertRow();
+                row.insertCell().textContent = group.country === 'OTHER' ? privacyText().hidden : display.of(group.country);
+                row.insertCell().textContent = '—';
+                const count = row.insertCell();
+                count.style.color = 'var(--primary-gold)';
+                count.textContent = String(group.count);
+            });
         }
 
         function changeLanguage(lang) {
             currentLang = lang;
+            updatePublicStatus();
             const privacyWarning = document.getElementById('privacy-form-warning');
             if (privacyWarning) {
                 privacyWarning.textContent = lang === 'ar'
@@ -679,14 +689,7 @@
         }
 
         function showForm() {
-            const t = translations[currentLang] || translations['ar'];
-            if (localStorage.getItem('ezidi_registered') === 'true') {
-                alert(t.alreadyRegistered);
-                return;
-            }
-            document.getElementById('homeSection').style.display = 'none';
-            document.getElementById('successSection').style.display = 'none';
-            document.getElementById('formSection').style.display = 'block';
+            alert(privacyText().empty);
         }
 
         function showHome() {
@@ -721,223 +724,32 @@
         }
 
         function checkRegistrationStatus() {
-            if (localStorage.getItem('ezidi_registered') === 'true') {
-                const addBtn = document.getElementById('addButton');
-                if (addBtn) addBtn.style.display = 'none';
-                const navItemAdd = document.getElementById('navItemAdd');
-                if (navItemAdd) navItemAdd.style.display = 'none';
-            }
+            document.getElementById('addButton').style.display = 'none';
+            document.getElementById('navItemAdd').style.display = 'none';
         }
+        function addFamily() { alert(privacyText().empty); }
 
-        function addFamily() {
-            const t = translations[currentLang] || translations['ar'];
-
-            if (localStorage.getItem('ezidi_registered') === 'true') {
-                alert(t.alreadyRegistered);
-                showHome();
-                return;
-            }
-
-            const person = document.getElementById('person').value;
-            const classType = document.getElementById('classType').value;
-            const marital = document.getElementById('marital').value;
-            const customCountry = document.getElementById('customCountry').value.trim();
-            const customArea = document.getElementById('customArea').value.trim();
-            const children = parseInt(document.getElementById('children').value) || 0;
-            const boys = parseInt(document.getElementById('boys').value) || 0;
-            const girls = parseInt(document.getElementById('girls').value) || 0;
-
-            if (!person || !classType || !marital) {
-                alert(t.alertFill);
-                return;
-            }
-
-            if (children > 0 && (boys + girls !== children)) {
-                alert(t.alertChildrenSum);
-                return;
-            }
-
-            const data = {
-                person: person,
-                classType: classType,
-                marital: marital,
-                country: customCountry || 'غير محدد',
-                area: customArea || 'غير محدد',
-                children: children,
-                boys: boys,
-                girls: girls,
-                timestamp: Date.now()
-            };
-
-            db.ref('records').push(data)
-                .then(() => {
-                    localStorage.setItem('ezidi_registered', 'true');
-                    checkRegistrationStatus();
-
-                    document.getElementById('customCountry').value = '';
-                    document.getElementById('customArea').value = '';
-                    document.getElementById('person').value = '';
-                    document.getElementById('classType').value = '';
-                    document.getElementById('marital').value = '';
-                    document.getElementById('children').value = '0';
-                    document.getElementById('boys').value = '0';
-                    document.getElementById('girls').value = '0';
-                    document.getElementById('childrenBox').style.display = 'none';
-                    document.getElementById('childrenGender').style.display = 'none';
-
-                    document.getElementById('formSection').style.display = 'none';
-                    document.getElementById('successSection').style.display = 'block';
-                })
-                .catch((error) => {
-                    console.error("Error saving data: ", error);
-                    alert("حدث خطأ أثناء حفظ البيانات، يرجى التحقق من اتصال الإنترنت أو إعدادات قاعدة البيانات.");
-                });
-        }
-
-        // تحميل البيانات والتحديث التلقائي
-        db.ref('records').on('value', (snapshot) => {
+        // Public visitors receive only reviewed aggregate statistics, never private records.
+        const statIds = ["total","maleTotal","femaleTotal","childMale","childFemale","childTotal","youngMale","youngFemale","youngTotal","men","menTotal","women","womenTotal","oldMale","oldFemale","oldTotal","tableMale","tableFemale","tableTotal","sheikhMale","sheikhFemale","sheikhChildren","sheikhTotal","pirMale","pirFemale","pirChildren","pirTotal","muridMale","muridFemale","muridChildren","muridTotal","classMale","classFemale","classChildren","classTotal"];
+        function renderPublicStats(snapshot) {
             const data = snapshot.val();
-            let stats = {
-                total: 0, male: 0, female: 0,
-                childM: 0, childF: 0, youngM: 0, youngF: 0, men: 0, women: 0, oldM: 0, oldF: 0,
-                sheikhM: 0, sheikhF: 0, sheikhC: 0,
-                pirM: 0, pirF: 0, pirC: 0,
-                muridM: 0, muridF: 0, muridC: 0
-            };
-
-            currentGeoMap = {};
-
-            if (data) {
-                Object.values(data).forEach(item => {
-                    let isMale = item.person.includes('Male') || item.person === 'man';
-                    let isChild = item.person.includes('child');
-                    let isMarried = item.marital === 'marriedMale' || item.marital === 'marriedFemale';
-                    
-                    let personCount = (isMarried ? 2 : 1) + (item.children || 0);
-
-                    if (isChild) {
-                        if (isMale) stats.childM++; else stats.childF++;
-                    } else if (item.person === 'youngMale') {
-                        stats.youngM++;
-                        if (isMarried) stats.women++; 
-                    } else if (item.person === 'youngFemale') {
-                        stats.youngF++;
-                        if (isMarried) stats.men++;
-                    } else if (item.person === 'man') {
-                        stats.men++;
-                        if (isMarried) stats.women++;
-                    } else if (item.person === 'woman') {
-                        stats.women++;
-                        if (isMarried) stats.men++;
-                    } else if (item.person.includes('old')) {
-                        if (isMale) {
-                            stats.oldM++;
-                            if (isMarried) stats.oldF++;
-                        } else {
-                            stats.oldF++;
-                            if (isMarried) stats.oldM++;
-                        }
-                    }
-
-                    if (item.classType === 'sheikh') {
-                        if (isChild) {
-                            stats.sheikhC++;
-                        } else {
-                            if (isMale) stats.sheikhM++; else stats.sheikhF++;
-                            if (isMarried) {
-                                if (isMale) stats.sheikhF++; else stats.sheikhM++;
-                            }
-                        }
-                    } else if (item.classType === 'pir') {
-                        if (isChild) {
-                            stats.pirC++;
-                        } else {
-                            if (isMale) stats.pirM++; else stats.pirF++;
-                            if (isMarried) {
-                                if (isMale) stats.pirF++; else stats.pirM++;
-                            }
-                        }
-                    } else if (item.classType === 'murid') {
-                        if (isChild) {
-                            stats.muridC++;
-                        } else {
-                            if (isMale) stats.muridM++; else stats.muridF++;
-                            if (isMarried) {
-                                if (isMale) stats.muridF++; else stats.muridM++;
-                            }
-                        }
-                    }
-
-                    if (item.children > 0) {
-                        stats.childM += (item.boys || 0);
-                        stats.childF += (item.girls || 0);
-                        if (item.classType === 'sheikh') stats.sheikhC += item.children;
-                        if (item.classType === 'pir') stats.pirC += item.children;
-                        if (item.classType === 'murid') stats.muridC += item.children;
-                    }
-
-                    const countryKey = item.country || 'غير محدد';
-                    const areaKey = item.area || 'غير محدد';
-                    const geoKey = countryKey + " - " + areaKey;
-
-                    if (!currentGeoMap[geoKey]) {
-                        currentGeoMap[geoKey] = { country: countryKey, area: areaKey, count: 0 };
-                    }
-                    currentGeoMap[geoKey].count += personCount;
-                });
+            publicState = data && data.version === 1 ? 'ready' : 'empty';
+            const display = publicState === 'ready' && data.display ? data.display : {};
+            for (const id of statIds) {
+                const value = display[id];
+                document.getElementById(id).textContent = Number.isSafeInteger(value) && value >= 0 ? String(value) : '—';
             }
-
-            document.getElementById('childMale').innerText = stats.childM;
-            document.getElementById('childFemale').innerText = stats.childF;
-            document.getElementById('childTotal').innerText = stats.childM + stats.childF;
-
-            document.getElementById('youngMale').innerText = stats.youngM;
-            document.getElementById('youngFemale').innerText = stats.youngF;
-            document.getElementById('youngTotal').innerText = stats.youngM + stats.youngF;
-
-            document.getElementById('men').innerText = stats.men;
-            document.getElementById('menTotal').innerText = stats.men;
-
-            document.getElementById('women').innerText = stats.women;
-            document.getElementById('womenTotal').innerText = stats.women;
-
-            document.getElementById('oldMale').innerText = stats.oldM;
-            document.getElementById('oldFemale').innerText = stats.oldF;
-            document.getElementById('oldTotal').innerText = stats.oldM + stats.oldF;
-
-            const totalM = stats.childM + stats.youngM + stats.men + stats.oldM;
-            const totalF = stats.childF + stats.youngF + stats.women + stats.oldF;
-            const grandTotal = totalM + totalF;
-
-            document.getElementById('maleTotal').innerText = totalM;
-            document.getElementById('femaleTotal').innerText = totalF;
-            document.getElementById('total').innerText = grandTotal;
-
-            document.getElementById('tableMale').innerText = totalM;
-            document.getElementById('tableFemale').innerText = totalF;
-            document.getElementById('tableTotal').innerText = grandTotal;
-
-            document.getElementById('sheikhMale').innerText = stats.sheikhM;
-            document.getElementById('sheikhFemale').innerText = stats.sheikhF;
-            document.getElementById('sheikhChildren').innerText = stats.sheikhC;
-            document.getElementById('sheikhTotal').innerText = stats.sheikhM + stats.sheikhF + stats.sheikhC;
-
-            document.getElementById('pirMale').innerText = stats.pirM;
-            document.getElementById('pirFemale').innerText = stats.pirF;
-            document.getElementById('pirChildren').innerText = stats.pirC;
-            document.getElementById('pirTotal').innerText = stats.pirM + stats.pirF + stats.pirC;
-
-            document.getElementById('muridMale').innerText = stats.muridM;
-            document.getElementById('muridFemale').innerText = stats.muridF;
-            document.getElementById('muridChildren').innerText = stats.muridC;
-            document.getElementById('muridTotal').innerText = stats.muridM + stats.muridF + stats.muridC;
-
-            document.getElementById('classMale').innerText = stats.sheikhM + stats.pirM + stats.muridM;
-            document.getElementById('classFemale').innerText = stats.sheikhF + stats.pirF + stats.muridF;
-            document.getElementById('classChildren').innerText = stats.sheikhC + stats.pirC + stats.muridC;
-            document.getElementById('classTotal').innerText = grandTotal;
-
+            currentGeoMap = publicState === 'ready' && data.geography && typeof data.geography === 'object'
+                ? Object.values(data.geography) : [];
             updateGeoTable();
+            updatePublicStatus();
+        }
+        db.ref('publicStats').on('value', renderPublicStats, () => {
+            publicState = 'error';
+            for (const id of statIds) document.getElementById(id).textContent = '—';
+            currentGeoMap = [];
+            updateGeoTable();
+            updatePublicStatus();
         });
 
         changeLanguage('ezd');
