@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl" id="htmlTag">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#0b111e">
     <meta name="application-name" content="Akademiya Ezidi1">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -276,6 +276,35 @@
             .brand-title, .nav-text, .sidebar-footer { display: none; }
             .main-content { margin-right: 70px; padding: 15px; }
             html[dir="ltr"] .main-content { margin-left: 70px; margin-right: 0; }
+        }
+
+        /* App-like touch behavior and protection against ordinary text copying. */
+        html, body {
+            touch-action: pan-x pan-y;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+        }
+        body, body * {
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+        input, textarea, [contenteditable="true"] {
+            -webkit-user-select: text;
+            user-select: text;
+            -webkit-touch-callout: default;
+        }
+        @media (max-width: 768px) {
+            /* Keep the dashboard usable on narrow screens without pinch zoom. */
+            .main-content { min-width: 0; }
+            .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+            .card { min-width: 0; overflow-x: auto; }
+            .header { flex-wrap: wrap; gap: 8px; padding: 12px; }
+            .gender-stats { gap: 8px; }
+            .gender-box { flex: 1; min-width: 0; padding: 10px 6px; }
+            .total-banner { padding: 15px; }
+            .total-number { overflow-wrap: anywhere; }
+            select, input, textarea { font-size: 16px; }
         }
     </style>
 </head>
@@ -904,6 +933,29 @@
           navigator.serviceWorker.register('./sw.js').catch(error => console.warn('PWA setup:', error));
         });
       }
+    </script>
+
+    <script>
+      // Restrict ordinary copying and zooming; leave form editing and scrolling intact.
+      (() => {
+        const isEditable = target => target instanceof Element &&
+          !!target.closest('input, textarea, select, [contenteditable="true"]');
+        for (const eventName of ['copy', 'cut', 'contextmenu', 'dragstart']) {
+          document.addEventListener(eventName, event => {
+            if (!isEditable(event.target)) event.preventDefault();
+          });
+        }
+        for (const eventName of ['gesturestart', 'gesturechange']) {
+          document.addEventListener(eventName, event => event.preventDefault(), { passive: false });
+        }
+        document.addEventListener('wheel', event => {
+          if (event.ctrlKey || event.metaKey) event.preventDefault();
+        }, { passive: false });
+        document.addEventListener('keydown', event => {
+          if ((event.ctrlKey || event.metaKey) &&
+              ['+', '=', '-', '_', '0'].includes(event.key)) event.preventDefault();
+        });
+      })();
     </script>
 </body>
 </html>
