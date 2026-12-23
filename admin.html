@@ -10,9 +10,7 @@
 <section id="login">
 <h2>تسجيل الدخول</h2>
 <form id="login-form">
-<label for="api-key">Web API Key من إعدادات مشروع Firebase</label>
-<input id="api-key" dir="ltr" type="text" autocomplete="off" required placeholder="Firebase Web API Key">
-<p class="muted"><a href="https://console.firebase.google.com/project/ezidi-f97ea/settings/general" target="_blank" rel="noopener noreferrer">إعدادات المشروع</a> — لا تدخل مفتاح حساب الخدمة أو كلمة مرور Google هنا.</p>
+<p class="muted">تم ربط مشروع Firebase. أدخل بريد وكلمة مرور حساب الإدارة المخصص فقط.</p>
 <label for="email">بريد حساب الإدارة الذي أنشأته في Firebase Authentication</label>
 <input id="email" type="email" dir="ltr" autocomplete="username" required>
 <label for="password">كلمة مرور حساب الإدارة</label>
@@ -119,7 +117,7 @@ by('login-form').addEventListener('submit',async e=>{
   let password=by('password').value;by('password').value='';
   try{
     if(app){await app.delete();app=null;}
-    app=firebase.initializeApp({apiKey:by('api-key').value.trim(),authDomain:'ezidi-f97ea.firebaseapp.com',projectId:'ezidi-f97ea',databaseURL:'https://ezidi-f97ea-default-rtdb.firebaseio.com'},'private-admin');
+    app=firebase.initializeApp({"apiKey":"AIzaSyBRN_HVtIL4N32a72vSImbOZsQ3W9_jKq0","authDomain":"ezidi-f97ea.firebaseapp.com","databaseURL":"https://ezidi-f97ea-default-rtdb.firebaseio.com","projectId":"ezidi-f97ea","storageBucket":"ezidi-f97ea.firebasestorage.app","messagingSenderId":"729027106176","appId":"1:729027106176:web:bb257bf45af0fef7c25d65"},'private-admin');
     auth=app.auth();db=app.database();
     await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
     const result=await auth.signInWithEmailAndPassword(by('email').value.trim(),password);
@@ -128,7 +126,7 @@ by('login-form').addEventListener('submit',async e=>{
     }
     by('login').hidden=true;by('admin').hidden=false;
     status('تم تسجيل الدخول إلى حساب الإدارة.');
-  }catch(e){if(auth)await auth.signOut().catch(()=>{});status('تعذّر تسجيل الدخول. تحقق من مفتاح الويب والبريد وكلمة المرور ومن حساب الإدارة.');}
+  }catch(e){if(auth)await auth.signOut().catch(()=>{});status('تعذّر تسجيل الدخول. تحقق من البريد وكلمة المرور ومن حساب الإدارة.');}
   finally{password='';by('signin').disabled=false;}
 });
 by('calculate').addEventListener('click',async ()=>{
