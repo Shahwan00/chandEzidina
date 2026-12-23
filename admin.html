@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>إدارة الإحصاءات | Akademiya Ezidi</title>
+<style>body{margin:0;background:#0b111e;color:#f3f4f6;font-family:system-ui,sans-serif;line-height:1.6}main{max-width:640px;margin:auto;padding:20px}section{background:#151d2a;border:1px solid #263346;border-radius:16px;padding:20px;margin-top:18px}h1,h2{color:#e5a93b}label{display:block;margin:14px 0 4px}input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #526179;border-radius:8px;color:#fff;background:#0b111e;font-size:16px}button{padding:12px 20px;margin-top:16px;border:0;border-radius:8px;background:#e5a93b;color:#111;font-weight:bold;font-size:16px;cursor:pointer}button:disabled{opacity:.5;cursor:default}a{color:#e5a93b}.muted{color:#aab6c6}.warn{border-inline-start:4px solid #e5a93b;padding:10px;background:#29251d}#status{white-space:pre-wrap;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b111e;border-radius:8px;padding:16px;direction:ltr;text-align:left} [hidden]{display:none!important}</style>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head><body><main>
+<h1>إدارة الإحصاءات</h1><p class="muted">Akademiya Ezidi · حساب الإدارة فقط</p>
+<p class="warn">هذه الأداة تحسب الإحصاءات المجمّعة على جهازك. لا تعرض أو تحفظ السجلات الفردية في واجهة الإدارة ولا ترسلها إلى GitHub. أبقِ كلمة المرور خاصة وتحقق من ملاءمة النتائج للنشر.</p>
+<section id="login">
+<h2>تسجيل الدخول</h2>
+<form id="login-form">
+<label for="api-key">Web API Key من إعدادات مشروع Firebase</label>
+<input id="api-key" dir="ltr" type="text" autocomplete="off" required placeholder="Firebase Web API Key">
+<p class="muted"><a href="https://console.firebase.google.com/project/ezidi-f97ea/settings/general" target="_blank" rel="noopener noreferrer">إعدادات المشروع</a> — لا تدخل مفتاح حساب الخدمة أو كلمة مرور Google هنا.</p>
+<label for="email">بريد حساب الإدارة الذي أنشأته في Firebase Authentication</label>
+<input id="email" type="email" dir="ltr" autocomplete="username" required>
+<label for="password">كلمة مرور حساب الإدارة</label>
+<input id="password" dir="ltr" type="password" autocomplete="current-password" required>
+<button id="signin" type="submit">دخول آمن</button>
+</form>
+</section>
+<section id="admin" hidden>
+<h2>تحديث الإحصاءات العامة</h2><p>تُخفى الفئات ذات المساهمات القليلة. تُعرض البلدان المؤهلة فقط دون المدن أو الأسماء الحرة. قد تُستبعد سجلات غير متسقة. راجع النتائج قبل النشر، وتجنب التحديثات المتقاربة التي قد تكشف تغيرات صغيرة.</p>
+<button id="calculate">جلب البيانات وحساب الإحصاءات</button>
+<button id="logout" style="background:#374151;color:white">خروج</button>
+<div id="preview" hidden>
+<h2>معاينة ما سيُنشر</h2><p id="summary"></p><pre id="preview-text"></pre>
+<label><input id="confirm" type="checkbox" style="width:auto"> راجعت النتائج المجمّعة وأؤكد نشرها للزوار.</label>
+<button id="publish" disabled>نشر الإحصاءات فقط</button>
+</div></section>
+<p id="status" role="status" aria-live="polite"></p>
+<p><a href="./">رجوع إلى الموقع</a> · <a href="./privacy.html">سياسة الخصوصية</a></p>
+</main><script>
+'use strict';
+
+function aggregateRecords(data) {
+  const minimum = 5;
+  const ageKeys = ['childMale','childFemale','childTotal','youngMale','youngFemale','youngTotal','men','menTotal','women','womenTotal','oldMale','oldFemale','oldTotal'];
+  const classKeys = ['sheikhMale','sheikhFemale','sheikhChildren','sheikhTotal','pirMale','pirFemale','pirChildren','pirTotal','muridMale','muridFemale','muridChildren','muridTotal','classMale','classFemale','classChildren','classTotal'];
+  const allKeys = ['total','maleTotal','femaleTotal','tableMale','tableFemale','tableTotal',...ageKeys,...classKeys];
+  const sums = Object.fromEntries(allKeys.map(k=>[k,0]));
+  const support = {...sums};
+  const geo = new Map();
+  const validPeople = ['childMale','childFemale','youngMale','youngFemale','man','woman','oldMale','oldFemale'];
+  const validMarital = ['marriedMale','marriedFemale','singleMale','singleFemale'];
+  const validClasses = ['sheikh','pir','murid'];
+  const codes = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
+  const normalize = s => String(s || '').trim().normalize('NFKC').toLowerCase().replace(/\s+/g,' ');
+  const countryNames = new Map();
+  for(const locale of ['en','ar','de','tr','ru']) {
+    const n = new Intl.DisplayNames([locale],{type:'region'});
+    for(const c of codes) { countryNames.set(normalize(c),c); countryNames.set(normalize(n.of(c)),c); }
+  }
+  for(const [name,code] of Object.entries({'irak':'IQ','العراق':'IQ','عراق':'IQ','iraq':'IQ','سوريا':'SY','سورية':'SY','روسيا':'RU','المانيا':'DE','ألمانيا':'DE','deutschland':'DE','usa':'US','uk':'GB'}))countryNames.set(normalize(name),code);
+  let accepted = 0, skipped = 0;
+  const count = v => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= 100 ? v : null;
+  for (const item of Object.values(data || {})) {
+    if (!item || typeof item !== 'object' || !validPeople.includes(item.person) ||
+        !validClasses.includes(item.classType) || !validMarital.includes(item.marital)) { skipped++; continue; }
+    const children = count(item.children ?? 0), boys = count(item.boys ?? 0), girls = count(item.girls ?? 0);
+    if (children === null || boys === null || girls === null || boys+girls !== children) { skipped++; continue; }
+    const male = ['childMale','youngMale','man','oldMale'].includes(item.person);
+    const child = item.person.startsWith('child');
+    const married = item.marital.startsWith('married');
+    const maritalMale = item.marital.endsWith('Male');
+    if (male !== maritalMale || (child && married) || (!married && children > 0)) { skipped++; continue; }
+    const c = Object.fromEntries(allKeys.map(k=>[k,0]));
+    let m = boys + (male ? 1 : 0) + (married && !male ? 1 : 0);
+    let f = girls + (!male ? 1 : 0) + (married && male ? 1 : 0);
+    c.total = m+f; c.maleTotal = c.tableMale = m; c.femaleTotal = c.tableFemale = f; c.tableTotal = c.total;
+    c.childMale = boys + (item.person === 'childMale' ? 1 : 0);
+    c.childFemale = girls + (item.person === 'childFemale' ? 1 : 0);
+    if(item.person==='youngMale'){c.youngMale=1;if(married)c.women=1;}
+    if(item.person==='youngFemale'){c.youngFemale=1;if(married)c.men=1;}
+    if(item.person==='man'){c.men=1;if(married)c.women=1;}
+    if(item.person==='woman'){c.women=1;if(married)c.men=1;}
+    if(item.person==='oldMale'){c.oldMale=1;if(married)c.oldFemale=1;}
+    if(item.person==='oldFemale'){c.oldFemale=1;if(married)c.oldMale=1;}
+    c.childTotal=c.childMale+c.childFemale;c.youngTotal=c.youngMale+c.youngFemale;c.oldTotal=c.oldMale+c.oldFemale;c.menTotal=c.men;c.womenTotal=c.women;
+    const cls=item.classType;
+    c[cls+'Male']=m-c.childMale;c[cls+'Female']=f-c.childFemale;
+    c[cls+'Children']=c.childTotal;c[cls+'Total']=c.total;
+    c.classMale=c[cls+'Male'];c.classFemale=c[cls+'Female'];c.classChildren=c.childTotal;c.classTotal=c.total;
+    for(const key of allKeys){sums[key]+=c[key];if(c[key]>0)support[key]++;}
+    const code=countryNames.get(normalize(item.country)) || 'OTHER';
+    const group=geo.get(code)||{country:code,count:0,contributions:0};
+    group.count+=c.total;group.contributions++;geo.set(code,group);
+    accepted++;
+  }
+  const display = {};
+  const safe = keys => accepted>=minimum && keys.every(k=>sums[k]===0||support[k]>=minimum);
+  if(accepted>=minimum)display.total=sums.total;
+  if(safe(['maleTotal','femaleTotal']))for(const k of ['maleTotal','femaleTotal','tableMale','tableFemale','tableTotal'])display[k]=sums[k];
+  else if(accepted>=minimum)display.tableTotal=sums.total;
+  if(safe(ageKeys))for(const k of ageKeys)display[k]=sums[k];
+  if(safe(classKeys))for(const k of classKeys)display[k]=sums[k];
+  else if(accepted>=minimum)display.classTotal=sums.total;
+  let hidden={country:'OTHER',count:0,contributions:0}, geography=[];
+  for(const x of geo.values()){
+    if(x.country==='OTHER'||x.contributions<minimum){hidden.count+=x.count;hidden.contributions+=x.contributions;}
+    else geography.push({country:x.country,count:x.count});
+  }
+  if(hidden.contributions>=minimum)geography.push({country:'OTHER',count:hidden.count});
+  else if(hidden.contributions>0)geography=[];
+  if(accepted<minimum)geography=[];
+  geography.sort((a,b)=>b.count-a.count);
+  return {snapshot:{version:1,display,geography,asOf:Date.now()},accepted,skipped,agePublished:safe(ageKeys),classPublished:safe(classKeys)};
+}
+
+const by=id=>document.getElementById(id);
+let app=null, auth=null, db=null, proposed=null;
+const status=message=>{by('status').textContent=message};
+function clearPreview(){
+  proposed=null;by('preview').hidden=true;by('preview-text').textContent='';by('summary').textContent='';by('confirm').checked=false;by('publish').disabled=true;
+}
+by('login-form').addEventListener('submit',async e=>{
+  e.preventDefault();by('signin').disabled=true;status('جارٍ تسجيل الدخول...');
+  let password=by('password').value;by('password').value='';
+  try{
+    if(app){await app.delete();app=null;}
+    app=firebase.initializeApp({apiKey:by('api-key').value.trim(),authDomain:'ezidi-f97ea.firebaseapp.com',projectId:'ezidi-f97ea',databaseURL:'https://ezidi-f97ea-default-rtdb.firebaseio.com'},'private-admin');
+    auth=app.auth();db=app.database();
+    await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+    const result=await auth.signInWithEmailAndPassword(by('email').value.trim(),password);
+    if(result.user.uid!=='HgdeAUzVSwcZF2nb5jz54F5LuI93'){
+      await auth.signOut();throw new Error('not-admin');
+    }
+    by('login').hidden=true;by('admin').hidden=false;
+    status('تم تسجيل الدخول إلى حساب الإدارة.');
+  }catch(e){if(auth)await auth.signOut().catch(()=>{});status('تعذّر تسجيل الدخول. تحقق من مفتاح الويب والبريد وكلمة المرور ومن حساب الإدارة.');}
+  finally{password='';by('signin').disabled=false;}
+});
+by('calculate').addEventListener('click',async ()=>{
+  clearPreview();by('calculate').disabled=true;status('جارٍ حساب الإحصاءات على جهازك...');
+  try{
+    if(!auth?.currentUser)throw new Error('not-signed-in');
+    // No raw records are displayed, logged, saved locally, or copied into the proposed public snapshot.
+    const result=aggregateRecords((await db.ref('records').once('value')).val());
+    proposed=result.snapshot;
+    by('summary').textContent='المساهمات الصالحة: '+result.accepted+' | المستبعدة لعدم الاتساق: '+result.skipped+' | تفاصيل العمر: '+(result.agePublished?'متاحة':'محجوبة')+' | تفاصيل الفئات الاجتماعية: '+(result.classPublished?'متاحة':'محجوبة');
+    by('preview-text').textContent=JSON.stringify(proposed,null,2);by('preview').hidden=false;status('راجع المعاينة قبل نشرها.');
+  }catch(e){status('تعذر قراءة السجلات. تأكد من قواعد Firebase ومن تسجيل الدخول بحساب الإدارة.');}
+  finally{by('calculate').disabled=false;}
+});
+by('confirm').addEventListener('change',()=>{by('publish').disabled=!by('confirm').checked||!proposed;});
+by('publish').addEventListener('click',async()=>{
+  if(!proposed||!by('confirm').checked)return;
+  by('publish').disabled=true;by('calculate').disabled=true;
+  try{
+    await db.ref('publicStats').set(proposed);
+    clearPreview();status('تم نشر الإحصاءات المجمّعة فقط. سجلات العائلات لم تتغير.');
+  }catch(e){status('تعذر نشر الإحصاءات. تحقق من قواعد Firebase.');by('publish').disabled=false;}
+  finally{by('calculate').disabled=false;}
+});
+by('logout').addEventListener('click',async()=>{
+  clearPreview();if(auth)await auth.signOut().catch(()=>{});if(app)await app.delete().catch(()=>{});app=null;auth=null;db=null;by('admin').hidden=true;by('login').hidden=false;by('password').value='';status('تم تسجيل الخروج.');
+});
+</script></body></html>
