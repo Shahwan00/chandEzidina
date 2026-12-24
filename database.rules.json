@@ -1,0 +1,54 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "records": {
+      ".read": "auth != null && auth.uid === 'HgdeAUzVSwcZF2nb5jz54F5LuI93'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'anonymous'",
+        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'anonymous' && ((!data.exists() && newData.exists()) || (data.exists() && !newData.exists()))",
+        ".validate": "newData.hasChildren(['person','classType','marital','country','children','boys','girls','consent','adult','policyVersion','timestamp']) && newData.child('children').val() === newData.child('boys').val() + newData.child('girls').val() && ((newData.child('marital').val() === 'marriedMale' || newData.child('marital').val() === 'marriedFemale') || newData.child('children').val() === 0) && (((newData.child('person').val() === 'youngMale' || newData.child('person').val() === 'man' || newData.child('person').val() === 'oldMale') && (newData.child('marital').val() === 'marriedMale' || newData.child('marital').val() === 'singleMale')) || ((newData.child('person').val() === 'youngFemale' || newData.child('person').val() === 'woman' || newData.child('person').val() === 'oldFemale') && (newData.child('marital').val() === 'marriedFemale' || newData.child('marital').val() === 'singleFemale')))",
+        "person": {
+          ".validate": "newData.isString() && newData.val().matches(/^(youngMale|youngFemale|man|woman|oldMale|oldFemale)$/)"
+        },
+        "classType": {
+          ".validate": "newData.isString() && newData.val().matches(/^(sheikh|pir|murid)$/)"
+        },
+        "marital": {
+          ".validate": "newData.isString() && newData.val().matches(/^(marriedMale|marriedFemale|singleMale|singleFemale)$/)"
+        },
+        "country": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Z]{2}$/)"
+        },
+        "children": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100 && newData.val() % 1 === 0"
+        },
+        "boys": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100 && newData.val() % 1 === 0"
+        },
+        "girls": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100 && newData.val() % 1 === 0"
+        },
+        "consent": {
+          ".validate": "newData.val() === true"
+        },
+        "adult": {
+          ".validate": "newData.val() === true"
+        },
+        "policyVersion": {
+          ".validate": "newData.val() === 1"
+        },
+        "timestamp": {
+          ".validate": "newData.isNumber() && newData.val() >= now - 600000 && newData.val() <= now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "publicStats": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'HgdeAUzVSwcZF2nb5jz54F5LuI93'"
+    }
+  }
+}
