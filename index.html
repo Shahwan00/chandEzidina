@@ -354,10 +354,11 @@
 
         <div id="homeSection">
             <p id="public-stats-status" role="status" style="border:1px solid var(--border-color);border-radius:10px;padding:12px;color:var(--text-muted);font-size:13px;margin-bottom:16px;">Loading protected statistics…</p>
-            <button id="addButton" class="action-btn" style="display:none" disabled onclick="showForm()">
+            <button id="addButton" class="action-btn" style="display:none" onclick="showForm()">
                 ➕ <span id="txt-btn-add">إضافة بيانات شخص / عائلة</span>
             </button>
 
+            <button id="delete-contribution" class="btn-secondary" style="display:none;width:100%;margin-bottom:20px;" onclick="deleteOwnContribution()"></button><p id="legacy-registration-note" style="display:none;font-size:13px;color:var(--text-muted);margin-bottom:12px;"></p>
             <div class="total-banner">
                 <div style="color: var(--text-muted); font-size: 14px;" id="txt-total-pop">المجموع الكلي المسجل</div>
                 <div class="total-number" id="total">—</div>
@@ -452,10 +453,10 @@
 
             <div class="form-group">
                 <label id="lbl-custom-country">🌐 اسم الدولة (اختياري):</label>
-                <input type="text" id="customCountry" placeholder="...">
+                <select id="customCountry"></select>
             </div>
 
-            <div class="form-group">
+            <div class="form-group" hidden>
                 <label id="lbl-custom-area">🏙️ اسم المنطقة / المدينة (اختياري):</label>
                 <input type="text" id="customArea" placeholder="...">
             </div>
@@ -464,8 +465,8 @@
                 <label id="lbl-person">👤 الفئة العمرية والجنس:</label>
                 <select id="person">
                     <option value="" id="opt-per-def">اختر الفئة</option>
-                    <option value="childMale" id="opt-cm">طفل (ذكر)</option>
-                    <option value="childFemale" id="opt-cf">طفلة (أنثى)</option>
+                    <option value="childMale" id="opt-cm" disabled hidden>طفل (ذكر)</option>
+                    <option value="childFemale" id="opt-cf" disabled hidden>طفلة (أنثى)</option>
                     <option value="youngMale" id="opt-ym">شاب</option>
                     <option value="youngFemale" id="opt-yf">شابة</option>
                     <option value="man" id="opt-m">رجل</option>
@@ -507,6 +508,7 @@
                 </div>
             </div>
 
+            <label style="display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--border-color);border-radius:8px;"><input type="checkbox" id="explicit-consent" style="width:auto;flex-shrink:0;margin-top:8px;"><span id="consent-label"></span></label>
             <div class="btn-group">
                 <button class="action-btn" onclick="addFamily()" style="margin-bottom: 0;" id="btn-save">✅ حفظ البيانات</button>
                 <button class="btn-secondary" onclick="showHome()" id="btn-cancel">إلغاء</button>
@@ -528,18 +530,40 @@
     <!-- Firebase SDK Integration -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
     <script>
-        const firebaseConfig = {
-            databaseURL: "https://ezidi-f97ea-default-rtdb.firebaseio.com"
-        };
+        const firebaseConfig = {"apiKey":"AIzaSyBRN_HVtIL4N32a72vSImbOZsQ3W9_jKq0","authDomain":"ezidi-f97ea.firebaseapp.com","databaseURL":"https://ezidi-f97ea-default-rtdb.firebaseio.com","projectId":"ezidi-f97ea","appId":"1:729027106176:web:bb257bf45af0fef7c25d65"};
         firebase.initializeApp(firebaseConfig);
         const db = firebase.database();
+        const auth = firebase.auth();
+        const registrationText = {"ar":{"privacy":"المشاركة اختيارية للبالغين فقط. لا تكتب أسماء أو عناوين أو بيانات تحدد الهوية. تُحفظ البيانات الخاصة دون حذف تلقائي ما دامت لازمة للإحصاء، ويمكنك طلب حذفها.","consent":"أؤكد أنني أبلغ 18 عاماً أو أكثر، وأنني أوافق صراحة على معالجة بيانات الفئة العمرية والجنس والانتماء الإيزيدي والطبقة الاجتماعية وحالة الأسرة لأغراض الإحصاء فقط، وأنني مخوّل بتقديم أعداد عائلتي غير المعرّفة. قرأت سياسة الخصوصية وأعلم أنني أستطيع سحب الموافقة وحذف مساهمتي.","needConsent":"يجب قراءة سياسة الخصوصية والموافقة الصريحة للمتابعة.","invalid":"يرجى اختيار فئة عمرية للبالغين وحالة اجتماعية متوافقة والتأكد من أعداد الأطفال.","saveFail":"تعذر الحفظ. تحقق من اتصال الإنترنت وحاول لاحقاً.","duplicate":"لديك مساهمة سابقة. لا تُرسل البيانات مرة أخرى.","delete":"حذف مساهمتي من هذا الجهاز","deleteConfirm":"هل تريد حذف مساهمتك من قاعدة البيانات؟ لن تتغير الإحصاءات المنشورة حتى التحديث الإداري التالي.","deleted":"تم حذف مساهمتك. ستُراجع الإحصاءات عند التحديث التالي.","saved":"تم حفظ مساهمتك الخاصة. ستظهر في الإحصاءات بعد مراجعتها ونشرها بواسطة الإدارة.","legacy":"إذا كنت قد سجلت سابقاً قبل هذا التحديث، لا تكرر المساهمة. يمكنك التواصل مع إدارة الخصوصية بشأن السجل القديم.","country":"اختر الدولة (اختياري)","ready":"إحصاءات مجمّعة تنشرها الإدارة. تُخفى الفئات الصغيرة لحماية الخصوصية.","empty":"لم تُنشر الإحصاءات المجمّعة بعد."},"en":{"privacy":"Participation is voluntary and for adults only. Do not enter names, addresses or identifying information. Private records are kept only as long as needed for statistics, without automatic deletion; you may request deletion.","consent":"I am at least 18 years old and explicitly consent to the processing of age group, gender, Ezidi affiliation, social category and household data for statistics only. I am authorised to provide non-identifying household counts. I have read the privacy policy and understand that I may withdraw consent and delete my contribution.","needConsent":"Read the privacy policy and explicitly consent to continue.","invalid":"Select an adult age group, matching marital status and valid child counts.","saveFail":"Unable to save. Check your connection and try again later.","duplicate":"You have already contributed. Please do not submit again.","delete":"Delete my contribution from this device","deleteConfirm":"Delete your contribution from the database? Published statistics will change after the next administrator update.","deleted":"Your contribution was deleted. Statistics will be reviewed at the next update.","saved":"Your private contribution has been saved. It will be included after administrator review and publication.","legacy":"If you contributed before this update, please do not submit again. Contact privacy support about your earlier contribution.","country":"Choose country (optional)","ready":"Administrator-published aggregate statistics. Small groups are withheld for privacy.","empty":"Aggregate statistics have not been published yet."},"de":{"privacy":"Die Teilnahme ist freiwillig und nur für Erwachsene. Geben Sie keine Namen, Adressen oder identifizierenden Angaben ein. Private Datensätze bleiben nur so lange wie für die Statistik erforderlich gespeichert; eine Löschung kann beantragt werden.","consent":"Ich bin mindestens 18 Jahre alt und willige ausdrücklich in die Verarbeitung von Altersgruppe, Geschlecht, ezidischer Zugehörigkeit, sozialer Gruppe und Haushaltsdaten ausschließlich zu statistischen Zwecken ein. Ich bin berechtigt, nicht identifizierende Haushaltszahlen anzugeben. Ich habe die Datenschutzhinweise gelesen und kann meine Einwilligung widerrufen und meinen Beitrag löschen.","needConsent":"Lesen Sie die Datenschutzhinweise und stimmen Sie ausdrücklich zu.","invalid":"Wählen Sie eine Altersgruppe für Erwachsene, einen passenden Familienstand und gültige Kinderzahlen.","saveFail":"Speichern fehlgeschlagen. Prüfen Sie die Verbindung und versuchen Sie es später.","duplicate":"Sie haben bereits einen Beitrag geleistet. Bitte nicht erneut absenden.","delete":"Meinen Beitrag auf diesem Gerät löschen","deleteConfirm":"Beitrag aus der Datenbank löschen? Die veröffentlichten Statistiken ändern sich erst nach der nächsten Aktualisierung.","deleted":"Ihr Beitrag wurde gelöscht. Die Statistiken werden beim nächsten Update geprüft.","saved":"Ihr privater Beitrag wurde gespeichert und nach Prüfung veröffentlicht.","legacy":"Wenn Sie bereits vor dieser Aktualisierung beigetragen haben, senden Sie nichts erneut. Kontaktieren Sie den Datenschutz-Support.","country":"Land auswählen (optional)","ready":"Von der Verwaltung veröffentlichte Summen. Kleine Gruppen werden zum Datenschutz ausgeblendet.","empty":"Aggregierte Statistiken wurden noch nicht veröffentlicht."}};
+        const countryCodes = ["AD","AE","AF","AG","AI","AL","AM","AO","AQ","AR","AS","AT","AU","AW","AX","AZ","BA","BB","BD","BE","BF","BG","BH","BI","BJ","BL","BM","BN","BO","BQ","BR","BS","BT","BV","BW","BY","BZ","CA","CC","CD","CF","CG","CH","CI","CK","CL","CM","CN","CO","CR","CU","CV","CW","CX","CY","CZ","DE","DJ","DK","DM","DO","DZ","EC","EE","EG","EH","ER","ES","ET","FI","FJ","FK","FM","FO","FR","GA","GB","GD","GE","GF","GG","GH","GI","GL","GM","GN","GP","GQ","GR","GS","GT","GU","GW","GY","HK","HM","HN","HR","HT","HU","ID","IE","IL","IM","IN","IO","IQ","IR","IS","IT","JE","JM","JO","JP","KE","KG","KH","KI","KM","KN","KP","KR","KW","KY","KZ","LA","LB","LC","LI","LK","LR","LS","LT","LU","LV","LY","MA","MC","MD","ME","MF","MG","MH","MK","ML","MM","MN","MO","MP","MQ","MR","MS","MT","MU","MV","MW","MX","MY","MZ","NA","NC","NE","NF","NG","NI","NL","NO","NP","NR","NU","NZ","OM","PA","PE","PF","PG","PH","PK","PL","PM","PN","PR","PS","PT","PW","PY","QA","RE","RO","RS","RU","RW","SA","SB","SC","SD","SE","SG","SH","SI","SJ","SK","SL","SM","SN","SO","SR","SS","ST","SV","SX","SY","SZ","TC","TD","TF","TG","TH","TJ","TK","TL","TM","TN","TO","TR","TT","TV","TW","TZ","UA","UG","UM","US","UY","UZ","VA","VC","VE","VG","VI","VN","VU","WF","WS","YE","YT","ZA","ZM","ZW"];
+        let authReadyResolve;
+        const authReady = new Promise(resolve=>{authReadyResolve=resolve});
+        let ownRecord = false;
+        let registrationBusy = false;
+        let ownershipVerified = false;
+        function regText() { return registrationText[currentLang] || registrationText.en; }
+        function refreshRegistrationLabels() {
+            const t=regText();
+            document.getElementById('privacy-form-warning').textContent=t.privacy;
+            document.getElementById('consent-label').textContent=t.consent;
+            document.getElementById('delete-contribution').textContent=t.delete;
+            document.getElementById('legacy-registration-note').textContent=t.legacy;
+            const input=document.getElementById('customCountry');
+            const selected=input.value || 'ZZ';
+            const locale=['ar','en','de'].includes(currentLang)?currentLang:'en';
+            const d=new Intl.DisplayNames([locale],{type:'region'});
+            input.replaceChildren(new Option(t.country,'ZZ'));
+            for(const [code,name] of countryCodes.map(c=>[c,d.of(c)]).sort((a,b)=>a[1].localeCompare(b[1],locale)))input.add(new Option(name,code));
+            input.value=selected;
+        }
 
         let currentGeoMap = [];
         let publicState = 'loading';
         const privacyMessages = {"ar":{"loading":"جارٍ تحميل الإحصاءات المحمية...","empty":"لم تُنشر الإحصاءات المحمية بعد. التسجيل متوقف مؤقتاً.","ready":"إحصاءات مجمّعة منشورة بواسطة الإدارة. تُخفى الفئات الصغيرة لحماية الخصوصية. التسجيل متوقف مؤقتاً.","error":"تعذّر تحميل الإحصاءات المحمية. حاول مرة أخرى لاحقاً.","nogeo":"لا توجد إحصاءات جغرافية قابلة للنشر حالياً.","hidden":"أخرى / محجوبة"},"en":{"loading":"Loading protected statistics…","empty":"Protected statistics have not been published yet. Registration is temporarily paused.","ready":"Administrator-published aggregate statistics. Small groups are withheld for privacy. Registration is temporarily paused.","error":"Protected statistics could not be loaded. Please try again later.","nogeo":"No geographic statistics are available for publication yet.","hidden":"Other / withheld"},"de":{"loading":"Geschützte Statistiken werden geladen…","empty":"Geschützte Statistiken wurden noch nicht veröffentlicht. Die Registrierung ist vorübergehend ausgesetzt.","ready":"Von der Verwaltung veröffentlichte Summen. Kleine Gruppen werden zum Datenschutz ausgeblendet. Die Registrierung ist vorübergehend ausgesetzt.","error":"Geschützte Statistiken konnten nicht geladen werden.","nogeo":"Derzeit keine veröffentlichbaren geografischen Statistiken.","hidden":"Sonstige / ausgeblendet"}};
-        function privacyText() { return privacyMessages[currentLang] || privacyMessages.en; }
+        function privacyText() { const base=privacyMessages[currentLang] || privacyMessages.en;return {...base,ready:regText().ready,empty:regText().empty}; }
         function updatePublicStatus() { document.getElementById('public-stats-status').textContent = privacyText()[publicState]; }
 
         const translations = {
@@ -603,14 +627,7 @@
         function changeLanguage(lang) {
             currentLang = lang;
             updatePublicStatus();
-            const privacyWarning = document.getElementById('privacy-form-warning');
-            if (privacyWarning) {
-                privacyWarning.textContent = lang === 'ar'
-                    ? 'يرجى عدم إرسال بيانات العائلات أو بيانات تكشف هوية الأشخاص حالياً، إلى أن تُستكمل مراجعة حماية البيانات.'
-                    : lang === 'de'
-                        ? 'Bitte übermitteln Sie bis zum Abschluss der Datenschutzprüfung derzeit keine Familiendaten oder identifizierbaren Informationen.'
-                        : 'Please do not submit family details or identifiable information until the privacy safeguards have been reviewed.';
-            }
+            refreshRegistrationLabels();
             const t = translations[lang] || translations['ar'];
             document.getElementById('htmlTag').setAttribute('dir', t.dir);
             
@@ -663,7 +680,7 @@
             document.getElementById('btn-cancel').innerText = t.btnCancel;
             
             document.getElementById('txt-success-head').innerText = t.successHead;
-            document.getElementById('txt-success-msg').innerText = t.successMsg;
+            document.getElementById('txt-success-msg').innerText = regText().saved;
             document.getElementById('btn-back').innerText = t.btnBack;
 
             document.getElementById('opt-per-def').innerText = t.optPerDef;
@@ -689,7 +706,10 @@
         }
 
         function showForm() {
-            alert(privacyText().empty);
+            if (ownRecord || localStorage.getItem('ezidi_registered')==='true') {alert(regText().duplicate);return;}
+            document.getElementById('homeSection').style.display='none';
+            document.getElementById('successSection').style.display='none';
+            document.getElementById('formSection').style.display='block';
         }
 
         function showHome() {
@@ -724,10 +744,72 @@
         }
 
         function checkRegistrationStatus() {
-            document.getElementById('addButton').style.display = 'none';
-            document.getElementById('navItemAdd').style.display = 'none';
+            const legacy=localStorage.getItem('ezidi_registered')==='true' && !ownRecord;
+            const canAdd=ownershipVerified && !ownRecord && !legacy;
+            document.getElementById('addButton').style.display=canAdd?'':'none';
+            document.getElementById('navItemAdd').style.display=canAdd?'':'none';
+            document.getElementById('delete-contribution').style.display=ownRecord?'':'none';
+            document.getElementById('legacy-registration-note').style.display=legacy?'':'none';
         }
-        function addFamily() { alert(privacyText().empty); }
+        auth.onAuthStateChanged(async user=>{
+            ownershipVerified=false;
+            try {
+                ownRecord=!!(user && user.isAnonymous && (await db.ref('records/'+user.uid).once('value')).exists());
+                if (ownRecord) localStorage.setItem('ezidi_registered','true');
+                ownershipVerified=true;
+            } catch (_) {ownRecord=false;ownershipVerified=false;}
+            finally {authReadyResolve();checkRegistrationStatus();}
+        });
+        function setLoading(flag) {
+            registrationBusy=flag;
+            document.getElementById('btn-save').disabled=flag;
+            document.getElementById('delete-contribution').disabled=flag;
+        }
+        function inputCount(id){const x=Number(document.getElementById(id).value);return Number.isSafeInteger(x)&&x>=0&&x<=100?x:null;}
+        async function addFamily() {
+            if(registrationBusy)return;
+            if(!document.getElementById('explicit-consent').checked){alert(regText().needConsent);return;}
+            if(ownRecord||localStorage.getItem('ezidi_registered')==='true'){alert(regText().duplicate);return;}
+            const person=document.getElementById('person').value, classType=document.getElementById('classType').value, marital=document.getElementById('marital').value;
+            const male=['youngMale','man','oldMale'].includes(person);
+            const married=marital.startsWith('married');
+            const children=married?inputCount('children'):0,boys=married?inputCount('boys'):0,girls=married?inputCount('girls'):0;
+            const country=document.getElementById('customCountry').value;
+            if(!['youngMale','youngFemale','man','woman','oldMale','oldFemale'].includes(person)
+                || !['sheikh','pir','murid'].includes(classType) || !['marriedMale','marriedFemale','singleMale','singleFemale'].includes(marital)
+                || male!==marital.endsWith('Male') || [children,boys,girls].some(x=>x===null)||boys+girls!==children
+                || !(country==='ZZ'||countryCodes.includes(country))){alert(regText().invalid);return;}
+            setLoading(true);
+            try{
+                await authReady;
+                let user=auth.currentUser;
+                if(user&&!user.isAnonymous)await auth.signOut();
+                if(!user||!user.isAnonymous)user=(await auth.signInAnonymously()).user;
+                const ref=db.ref('records/'+user.uid);
+                const existing=await ref.once('value');
+                if(existing.exists()){ownRecord=true;localStorage.setItem('ezidi_registered','true');showHome();alert(regText().duplicate);return;}
+                await ref.set({person,classType,marital,country,children,boys,girls,consent:true,adult:true,policyVersion:1,timestamp:firebase.database.ServerValue.TIMESTAMP});
+                ownRecord=true;localStorage.setItem('ezidi_registered','true');
+                document.getElementById('explicit-consent').checked=false;
+                document.getElementById('formSection').style.display='none';
+                document.getElementById('homeSection').style.display='none';
+                document.getElementById('successSection').style.display='block';
+                document.getElementById('txt-success-msg').textContent=regText().saved;
+                checkRegistrationStatus();
+            }catch(_){alert(regText().saveFail);}
+            finally{setLoading(false);}
+        }
+        async function deleteOwnContribution() {
+            if(registrationBusy||!ownRecord||!auth.currentUser?.isAnonymous)return;
+            if(!confirm(regText().deleteConfirm))return;
+            setLoading(true);
+            try{
+                await db.ref('records/'+auth.currentUser.uid).remove();
+                ownRecord=false;localStorage.removeItem('ezidi_registered');
+                checkRegistrationStatus();alert(regText().deleted);
+            }catch(_){alert(regText().saveFail);}
+            finally{setLoading(false);}
+        }
 
         // Public visitors receive only reviewed aggregate statistics, never private records.
         const statIds = ["total","maleTotal","femaleTotal","childMale","childFemale","childTotal","youngMale","youngFemale","youngTotal","men","menTotal","women","womenTotal","oldMale","oldFemale","oldTotal","tableMale","tableFemale","tableTotal","sheikhMale","sheikhFemale","sheikhChildren","sheikhTotal","pirMale","pirFemale","pirChildren","pirTotal","muridMale","muridFemale","muridChildren","muridTotal","classMale","classFemale","classChildren","classTotal"];
