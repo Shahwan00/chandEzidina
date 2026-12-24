@@ -19,12 +19,13 @@
 </form>
 </section>
 <section id="admin" hidden>
-<h2>تحديث الإحصاءات العامة</h2><p>تُخفى الفئات ذات المساهمات القليلة. تُعرض البلدان المؤهلة فقط دون المدن أو الأسماء الحرة. قد تُستبعد سجلات غير متسقة. راجع النتائج قبل النشر، وتجنب التحديثات المتقاربة التي قد تكشف تغيرات صغيرة.</p>
+<h2>تحديث الإحصاءات العامة</h2><p>يمكن عرض المجاميع العالمية للعمر والطبقة الاجتماعية دون نشر تقاطعاتها أو توزيعها الجغرافي. قد تُستبعد سجلات غير متسقة. راجع النتائج قبل النشر وتجنب التحديثات المتقاربة التي قد تكشف تغيرات صغيرة.</p>
+<label><input id="worldwide" type="checkbox" style="width:auto"> معاينة الأعداد الإجمالية العالمية لكل فئة (دون تقسيمات الجنس داخل الطبقات أو الدول والمدن).</label><p class="muted">لا تُنشر الأعداد الدقيقة للفئات الصغيرة إلا بعد التحقق من عدم إمكان التعرف على الأشخاص ومن توافق النشر مع موافقات المساهمين السابقة وسياسة الخصوصية.</p>
 <button id="calculate">جلب البيانات وحساب الإحصاءات</button>
 <button id="logout" style="background:#374151;color:white">خروج</button>
 <div id="preview" hidden>
 <h2>معاينة ما سيُنشر</h2><p id="summary"></p><pre id="preview-text"></pre>
-<label><input id="confirm" type="checkbox" style="width:auto"> راجعت النتائج المجمّعة وأؤكد نشرها للزوار.</label>
+<label><input id="confirm" type="checkbox" style="width:auto"> راجعت النتائج المجمّعة وتأكدت من عدم إمكانية تحديد الأشخاص أو الأسر منها، ومن توافق النشر مع الموافقات وسياسة الخصوصية، وأؤكد نشرها للزوار.</label>
 <button id="publish" disabled>نشر الإحصاءات فقط</button>
 </div></section>
 <p id="status" role="status" aria-live="polite"></p>
@@ -32,7 +33,7 @@
 </main><script>
 'use strict';
 
-function aggregateRecords(data) {
+function aggregateRecords(data, worldwideTotals = false) {
   const minimum = 5;
   const ageKeys = ['childMale','childFemale','childTotal','youngMale','youngFemale','youngTotal','men','menTotal','women','womenTotal','oldMale','oldFemale','oldTotal'];
   const classKeys = ['sheikhMale','sheikhFemale','sheikhChildren','sheikhTotal','pirMale','pirFemale','pirChildren','pirTotal','muridMale','muridFemale','muridChildren','muridTotal','classMale','classFemale','classChildren','classTotal'];
@@ -94,6 +95,13 @@ function aggregateRecords(data) {
   if(safe(ageKeys))for(const k of ageKeys)display[k]=sums[k];
   if(safe(classKeys))for(const k of classKeys)display[k]=sums[k];
   else if(accepted>=minimum)display.classTotal=sums.total;
+  if(worldwideTotals && accepted>=minimum){
+    const worldwideKeys = ['childTotal','youngTotal','men','menTotal','women','womenTotal','oldTotal','sheikhTotal','pirTotal','muridTotal','classTotal'];
+    const totals = {};
+    for(const k of ['total','maleTotal','femaleTotal','tableMale','tableFemale','tableTotal'])if(Object.hasOwn(display,k))totals[k]=display[k];
+    for(const k of worldwideKeys)totals[k]=sums[k];
+    return {snapshot:{version:1,display:totals,geography:[],asOf:Date.now()},accepted,skipped,agePublished:true,classPublished:true,worldwide:true};
+  }
   let hidden={country:'OTHER',count:0,contributions:0}, geography=[];
   for(const x of geo.values()){
     if(x.country==='OTHER'||x.contributions<minimum){hidden.count+=x.count;hidden.contributions+=x.contributions;}
@@ -134,13 +142,14 @@ by('calculate').addEventListener('click',async ()=>{
   try{
     if(!auth?.currentUser)throw new Error('not-signed-in');
     // No raw records are displayed, logged, saved locally, or copied into the proposed public snapshot.
-    const result=aggregateRecords((await db.ref('records').once('value')).val());
+    const result=aggregateRecords((await db.ref('records').once('value')).val(),by('worldwide').checked);
     proposed=result.snapshot;
-    by('summary').textContent='المساهمات الصالحة: '+result.accepted+' | المستبعدة لعدم الاتساق: '+result.skipped+' | تفاصيل العمر: '+(result.agePublished?'متاحة':'محجوبة')+' | تفاصيل الفئات الاجتماعية: '+(result.classPublished?'متاحة':'محجوبة');
+    by('summary').textContent='المساهمات الصالحة: '+result.accepted+' | المستبعدة لعدم الاتساق: '+result.skipped+' | مجاميع العمر: '+(result.agePublished?'متاحة':'محجوبة')+' | مجاميع الفئات الاجتماعية: '+(result.classPublished?'متاحة':'محجوبة')+(result.worldwide?' | مجاميع عالمية فقط؛ لا تقسيمات تفصيلية ولا بلدان':'');
     by('preview-text').textContent=JSON.stringify(proposed,null,2);by('preview').hidden=false;status('راجع المعاينة قبل نشرها.');
   }catch(e){status('تعذر قراءة السجلات. تأكد من قواعد Firebase ومن تسجيل الدخول بحساب الإدارة.');}
   finally{by('calculate').disabled=false;}
 });
+by('worldwide').addEventListener('change',clearPreview);
 by('confirm').addEventListener('change',()=>{by('publish').disabled=!by('confirm').checked||!proposed;});
 by('publish').addEventListener('click',async()=>{
   if(!proposed||!by('confirm').checked)return;
