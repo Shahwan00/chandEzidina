@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" id="htmlTag">
+<html lang="ar" dir="rtl" id="htmlTag" data-ui-language="ezd">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -306,6 +306,14 @@
             .total-number { overflow-wrap: anywhere; }
             select, input, textarea { font-size: 16px; }
         }
+        /* The Ezidi dashboard has no untranslated explanatory text. */
+        html[data-ui-language="ezd"] #public-stats-status,
+        html[data-ui-language="ezd"] #legacy-registration-note,
+        html[data-ui-language="ezd"] .brand-title,
+        html[data-ui-language="ezd"] .sidebar-footer,
+        html[data-ui-language="ezd"] #privacy-footer-text { display: none !important; }
+        #privacy-footer-icon { display: none; }
+        html[data-ui-language="ezd"] #privacy-footer-icon { display: inline; }
     </style>
 </head>
 <body>
@@ -523,7 +531,7 @@
         </div>
 
         <footer style="text-align:center;margin:24px 0;font-size:13px;">
-            <a href="./privacy.html" style="color:var(--primary-gold);">سياسة الخصوصية · Privacy Policy · Datenschutz</a>
+            <a href="./privacy.html" style="color:var(--primary-gold);" aria-label="Privacy policy / سياسة الخصوصية / Datenschutz"><span id="privacy-footer-text">سياسة الخصوصية · Privacy Policy · Datenschutz</span><span id="privacy-footer-icon" aria-hidden="true">🔒</span></a>
         </footer>
     </div>
 
@@ -549,7 +557,9 @@
             const t=regText();
             document.getElementById('privacy-form-warning').textContent=t.privacy;
             document.getElementById('consent-label').textContent=t.consent;
-            document.getElementById('delete-contribution').textContent=t.delete;
+            const deleteButton=document.getElementById('delete-contribution');
+            deleteButton.textContent=currentLang==='ezd'?'🗑️':t.delete;
+            deleteButton.setAttribute('aria-label',t.delete);
             document.getElementById('legacy-registration-note').textContent=t.legacy;
             const input=document.getElementById('customCountry');
             const selected=input.value || 'ZZ';
@@ -603,6 +613,7 @@
             const geoBody = document.getElementById('geoTableBody');
             geoBody.replaceChildren();
             if (!currentGeoMap.length) {
+                if(currentLang==='ezd')return;
                 const row = geoBody.insertRow();
                 const cell = row.insertCell();
                 cell.colSpan = 3;
@@ -616,7 +627,10 @@
                 if (!group || !Number.isSafeInteger(group.count) || group.count < 5 ||
                     !(group.country === 'OTHER' || /^[A-Z]{2}$/.test(group.country))) return;
                 const row = geoBody.insertRow();
-                row.insertCell().textContent = group.country === 'OTHER' ? privacyText().hidden : display.of(group.country);
+                const countryCell=row.insertCell();
+                if(currentLang==='ezd'){
+                    countryCell.textContent=group.country==='OTHER'?'—':String.fromCodePoint(...[...group.country].map(c=>0x1F1E6+c.charCodeAt(0)-65));
+                }else{countryCell.textContent=group.country==='OTHER'?privacyText().hidden:display.of(group.country);}
                 row.insertCell().textContent = '—';
                 const count = row.insertCell();
                 count.style.color = 'var(--primary-gold)';
@@ -625,7 +639,8 @@
         }
 
         function changeLanguage(lang) {
-            currentLang = lang;
+            currentLang = translations[lang]?lang:'ar';
+            document.getElementById('htmlTag').dataset.uiLanguage=currentLang;
             updatePublicStatus();
             refreshRegistrationLabels();
             const t = translations[lang] || translations['ar'];
