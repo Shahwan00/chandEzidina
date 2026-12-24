@@ -19,12 +19,13 @@
 </form>
 </section>
 <section id="admin" hidden>
-<h2>تحديث الإحصاءات العامة</h2><p>يمكن عرض المجاميع العالمية للعمر والطبقة الاجتماعية دون نشر تقاطعاتها أو توزيعها الجغرافي. قد تُستبعد سجلات غير متسقة. راجع النتائج قبل النشر وتجنب التحديثات المتقاربة التي قد تكشف تغيرات صغيرة.</p>
-<label><input id="worldwide" type="checkbox" style="width:auto"> معاينة الأعداد الإجمالية العالمية لكل فئة (دون تقسيمات الجنس داخل الطبقات أو الدول والمدن).</label><p class="muted">لا تُنشر الأعداد الدقيقة للفئات الصغيرة إلا بعد التحقق من عدم إمكان التعرف على الأشخاص ومن توافق النشر مع موافقات المساهمين السابقة وسياسة الخصوصية.</p>
+<h2>تحديث الإحصاءات العامة</h2><p>يمكن معاينة جميع أرقام جدولي العمر والجنس والطبقات الاجتماعية على المستوى العالمي. في هذا الوضع لا تُنشر البلدان أو المدن أو السجلات الفردية. قد تُستبعد سجلات غير متسقة. راجع النتائج قبل النشر وتجنب التحديثات المتقاربة التي قد تكشف تغيرات صغيرة.</p>
+<label><input id="worldwide" type="checkbox" style="width:auto"> معاينة جميع أرقام الجدولين العالميين (الأطفال، الشباب، الرجال، النساء، كبار السن، الشيخ، البير والمريد).</label><p class="muted">لا تُنشر الأعداد الدقيقة للفئات الصغيرة إلا بعد التحقق من عدم إمكان التعرف على الأشخاص ومن توافق النشر مع موافقات المساهمين السابقة وسياسة الخصوصية.</p>
 <button id="calculate">جلب البيانات وحساب الإحصاءات</button>
 <button id="logout" style="background:#374151;color:white">خروج</button>
 <div id="preview" hidden>
 <h2>معاينة ما سيُنشر</h2><p id="summary"></p><pre id="preview-text"></pre>
+<label id="small-review" hidden><input type="checkbox" id="small-consent" style="width:auto"> تحققت من موافقات المساهمين على نشر التقسيمات الصغيرة، وحصلت على موافقة جديدة إذا كانت الشروط السابقة تعد بحجبها. وتحققت من عدم كشف هوية الأشخاص أو الأسر، حتى عند مقارنة التحديثات.</label>
 <label><input id="confirm" type="checkbox" style="width:auto"> راجعت النتائج المجمّعة وتأكدت من عدم إمكانية تحديد الأشخاص أو الأسر منها، ومن توافق النشر مع الموافقات وسياسة الخصوصية، وأؤكد نشرها للزوار.</label>
 <button id="publish" disabled>نشر الإحصاءات فقط</button>
 </div></section>
@@ -96,11 +97,10 @@ function aggregateRecords(data, worldwideTotals = false) {
   if(safe(classKeys))for(const k of classKeys)display[k]=sums[k];
   else if(accepted>=minimum)display.classTotal=sums.total;
   if(worldwideTotals && accepted>=minimum){
-    const worldwideKeys = ['childTotal','youngTotal','men','menTotal','women','womenTotal','oldTotal','sheikhTotal','pirTotal','muridTotal','classTotal'];
-    const totals = {};
-    for(const k of ['total','maleTotal','femaleTotal','tableMale','tableFemale','tableTotal'])if(Object.hasOwn(display,k))totals[k]=display[k];
-    for(const k of worldwideKeys)totals[k]=sums[k];
-    return {snapshot:{version:1,display:totals,geography:[],asOf:Date.now()},accepted,skipped,agePublished:true,classPublished:true,worldwide:true};
+    // Only numeric worldwide aggregates; never records, identifiers, or geography.
+    const totals = Object.fromEntries(allKeys.map(k=>[k,sums[k]]));
+    const smallCells = allKeys.some(k=>sums[k]>0 && support[k]<minimum);
+    return {snapshot:{version:1,display:totals,geography:[],asOf:Date.now()},accepted,skipped,agePublished:true,classPublished:true,worldwide:true,smallCells};
   }
   let hidden={country:'OTHER',count:0,contributions:0}, geography=[];
   for(const x of geo.values()){
@@ -115,10 +115,10 @@ function aggregateRecords(data, worldwideTotals = false) {
 }
 
 const by=id=>document.getElementById(id);
-let app=null, auth=null, db=null, proposed=null;
+let app=null, auth=null, db=null, proposed=null, needsSmallReview=false;
 const status=message=>{by('status').textContent=message};
 function clearPreview(){
-  proposed=null;by('preview').hidden=true;by('preview-text').textContent='';by('summary').textContent='';by('confirm').checked=false;by('publish').disabled=true;
+  proposed=null;needsSmallReview=false;by('small-review').hidden=true;by('small-consent').checked=false;by('preview').hidden=true;by('preview-text').textContent='';by('summary').textContent='';by('confirm').checked=false;by('publish').disabled=true;
 }
 by('login-form').addEventListener('submit',async e=>{
   e.preventDefault();by('signin').disabled=true;status('جارٍ تسجيل الدخول...');
@@ -143,21 +143,23 @@ by('calculate').addEventListener('click',async ()=>{
     if(!auth?.currentUser)throw new Error('not-signed-in');
     // No raw records are displayed, logged, saved locally, or copied into the proposed public snapshot.
     const result=aggregateRecords((await db.ref('records').once('value')).val(),by('worldwide').checked);
-    proposed=result.snapshot;
-    by('summary').textContent='المساهمات الصالحة: '+result.accepted+' | المستبعدة لعدم الاتساق: '+result.skipped+' | مجاميع العمر: '+(result.agePublished?'متاحة':'محجوبة')+' | مجاميع الفئات الاجتماعية: '+(result.classPublished?'متاحة':'محجوبة')+(result.worldwide?' | مجاميع عالمية فقط؛ لا تقسيمات تفصيلية ولا بلدان':'');
+    proposed=result.snapshot;needsSmallReview=!!result.smallCells;by('small-review').hidden=!needsSmallReview;
+    by('summary').textContent='المساهمات الصالحة: '+result.accepted+' | المستبعدة لعدم الاتساق: '+result.skipped+' | مجاميع العمر: '+(result.agePublished?'متاحة':'محجوبة')+' | مجاميع الفئات الاجتماعية: '+(result.classPublished?'متاحة':'محجوبة')+(result.worldwide?' | جميع أرقام الجدولين عالمياً؛ لا بلدان أو مدن':'');
     by('preview-text').textContent=JSON.stringify(proposed,null,2);by('preview').hidden=false;status('راجع المعاينة قبل نشرها.');
   }catch(e){status('تعذر قراءة السجلات. تأكد من قواعد Firebase ومن تسجيل الدخول بحساب الإدارة.');}
   finally{by('calculate').disabled=false;}
 });
 by('worldwide').addEventListener('change',clearPreview);
-by('confirm').addEventListener('change',()=>{by('publish').disabled=!by('confirm').checked||!proposed;});
+function updatePublishButton(){by('publish').disabled=!by('confirm').checked||!proposed||(needsSmallReview&&!by('small-consent').checked);}
+by('confirm').addEventListener('change',updatePublishButton);
+by('small-consent').addEventListener('change',updatePublishButton);
 by('publish').addEventListener('click',async()=>{
-  if(!proposed||!by('confirm').checked)return;
+  if(!proposed||!by('confirm').checked||(needsSmallReview&&!by('small-consent').checked))return;
   by('publish').disabled=true;by('calculate').disabled=true;
   try{
     await db.ref('publicStats').set(proposed);
     clearPreview();status('تم نشر الإحصاءات المجمّعة فقط. سجلات العائلات لم تتغير.');
-  }catch(e){status('تعذر نشر الإحصاءات. تحقق من قواعد Firebase.');by('publish').disabled=false;}
+  }catch(e){status('تعذر نشر الإحصاءات. تحقق من قواعد Firebase.');updatePublishButton();}
   finally{by('calculate').disabled=false;}
 });
 by('logout').addEventListener('click',async()=>{
